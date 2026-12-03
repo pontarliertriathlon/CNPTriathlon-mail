@@ -154,7 +154,7 @@ dialog textarea{min-height:220px;font:13px/1.4 monospace}
   <ul class="plist" id="plist"></ul>
   <div class="row2">
     <div><label for="perRow">Logos par ligne</label>
-      <select id="perRow"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>9</option></select></div>
+      <select id="perRow"><option>3</option><option>4</option><option>5</option><option selected>6</option><option>9</option></select></div>
     <div><label for="pTitle">Titre du bandeau</label><input id="pTitle"></div>
   </div>
   <label for="newLogo">Ajouter un partenaire</label>
@@ -238,7 +238,7 @@ const DEFAULTS = {
   imgUrl:"", sName:"Christian", sRole:"Président de la section triathlon", sPhone:"", sMail:"pontarliertriathlon@gmail.com",
   fAddr:"Club Nautique de Pontarlier, section triathlon · Pontarlier (25)", fWeb:"https://www.pontarlier-triathlon.com/", fFb:"https://www.facebook.com/profile.php?id=100057589023521", fIg:"https://www.instagram.com/pontarliertriathlon/",
   fUnsub:"Vous recevez ce message parce que vous êtes en lien avec le CNP Triathlon. Pour ne plus le recevoir, répondez simplement « STOP ».",
-  pTitle:"Merci à nos partenaires", perRow:"5", para:"16", lh:"24", baseUrl:"https://pontarliertriathlon.github.io/CNPTriathlon-mail/", partners:DEFAULT_PARTNERS
+  pTitle:"Merci à nos partenaires", perRow:"6", para:"16", lh:"24", baseUrl:"https://pontarliertriathlon.github.io/CNPTriathlon-mail/", partners:DEFAULT_PARTNERS
 };
 const FIELDS = ["para","lh","subject","title","greeting","body","btnText","btnUrl","imgUrl","sName","sRole","sPhone","sMail","fAddr","fWeb","fFb","fIg","fUnsub","pTitle","perRow","baseUrl"];
 const KEY = "cnp-mail-matrice-v1";
@@ -261,6 +261,7 @@ function migrate(s){
     s.known.push(d.file);
   }
   /* le logo Century 21 est arrivé : on l'affiche une fois pour toutes dans les réglages déjà enregistrés */
+  if(!s.row6){ s.perRow="6"; s.row6=true; }
   for(const k of ["baseUrl","fWeb","fFb","fIg","sMail"]) if(!String(s[k]||"").trim()) s[k] = DEFAULTS[k];
   if(!s.c21on){ const c=s.partners.find(p=>p.file==="century21-pontarlier.png"); if(c) c.on=true; s.c21on=true; }
   return s;
@@ -313,12 +314,12 @@ function bodyHtml(txt){
 function partnersHtml(forMail){
   const ps = state.partners.filter(p=>p.on);
   if(!ps.length) return "";
-  const n = Math.max(1, parseInt(state.perRow)||5);
+  const n = Math.max(1, parseInt(state.perRow)||6);
   const base = n>=7 ? 40 : 52, PAD = 20, MAXROW = 556;
-  /* chaque logo reçoit la même surface visuelle, qu'il soit carré ou très allongé */
-  const size = p => { const r = p.r || RATIOS[p.file] || 1; const A = base*base*(r>3?1.4:1);
-    let w = Math.sqrt(A*r), h = Math.sqrt(A/r);
-    if(h>base*1.15){ h=base*1.15; w=h*r; } if(w>170){ w=170; h=w/r; } return [w,h]; };
+    /* les logos allongés grandissent moins vite en largeur, pour peser autant visuellement que les logos carrés */
+  const size = p => { const r = p.r || RATIOS[p.file] || 1;
+    let w = base*Math.pow(r,0.4), h = w/r;
+    if(h>base*1.1){ h=base*1.1; w=h*r; } if(w>125){ w=125; h=w/r; } return [w,h]; };
   let rows="";
   for(let i=0;i<ps.length;i+=n){
     const chunk = ps.slice(i,i+n), dims = chunk.map(size);
